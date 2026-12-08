@@ -1,126 +1,130 @@
-# SwimCity
-
-SwimCity is an Expo app for discovering Helsinki swimming spots. It brings City of Helsinki observations, water temperature, algae information, and data freshness into one focused place for exploring the city’s beaches.
-
-> SwimCity is an active side project and work in progress. It is not an official safety service or a substitute for City guidance.
-
-## Screenshots
-
-### iOS
-
 <p align="center">
-  <img src="screenshots/ios-explore-temperature-overview.png" alt="SwimCity iOS Explore map showing the wider Helsinki region and temperature legend" width="250" />
+  <img src="assets/icon.png" width="104" height="104" alt="SwimCity app icon" />
 </p>
 
+<h1 align="center">SwimCity</h1>
+<p align="center"><em>Find your next swimming spot.</em></p>
+<p align="center">Discover Helsinki's beaches, compare available swimming conditions and explore the coastline with municipal open data.</p>
+<p align="center">React Native · Expo · TypeScript · TanStack Query · Zustand</p>
+<p align="center"><strong><a href="https://swimcity-web.vercel.app/">Explore Helsinki beaches →</a></strong><br /><sub>Web application · iOS and Android development targets</sub></p>
+
+<p align="center"><strong>Illustrative summer conditions — not live observations</strong></p>
 <p align="center">
-  <img src="screenshots/ios-list-live-observations.png" alt="SwimCity iOS list of Helsinki beaches with live observations and water temperatures" width="250" />
-  <img src="screenshots/ios-saved-favorites.png" alt="SwimCity iOS Saved screen showing a favorite beach" width="250" />
-  <img src="screenshots/ios-beach-details.png" alt="SwimCity iOS beach details screen with a beach photo, temperature, and observation status" width="250" />
+  <a href="docs/showcase/explore.webp"><img src="docs/showcase/explore.webp" width="30%" alt="Explore map of Helsinki with illustrative water temperatures and a temperature legend" /></a>
+  <a href="docs/showcase/list.webp"><img src="docs/showcase/list.webp" width="30%" alt="Beach comparison list with sample temperatures, algae observations and update times" /></a>
+  <a href="docs/showcase/details.webp"><img src="docs/showcase/details.webp" width="30%" alt="Mustikkamaa beach details with sample observations, directions and a save action" /></a>
 </p>
+<p align="center"><sub>Discover · Compare · Investigate<br />Edited portfolio captures with sample data. <a href="docs/showcase/README.md">Image credits and original captures</a>.</sub></p>
 
-The screenshots above show the current iOS experience, including the temperature-focused off-season map, live-observation list, saved beaches, and beach details. Android and web views use the same core flows with platform-specific map surfaces.
+> SwimCity is a personal project, not an official safety service. Its calculated condition summaries do not establish that swimming is safe. Always consult current municipal guidance and local notices.
 
-## Features
+## Why SwimCity?
 
-- Interactive Helsinki maps on native and web, with textual good/caution/avoid/unknown marker descriptions.
-- Search, practical amenity filters, list/map navigation, and best/nearest/warmest sorting.
-- Detail views for conditions, amenities, accessibility, lifeguard seasonality, freshness, favorites, and directions.
-- Local favorites with AsyncStorage; location is requested only for nearby and nearest experiences.
-- Light and dark themes, plus loading, empty, and API-error states.
+I built SwimCity to make it easier to find swimming spots around Helsinki, check water temperatures and see when algae was last reported.
 
-## Architecture
+It brings the city's open data into one place, with native maps on mobile, Leaflet on the web and directions to beaches. The project also explores how incomplete, seasonal public data can be presented clearly in a useful everyday application.
 
-\`\`\`text
-app/ Expo Router screens and navigation
-components/ Presentational, accessible UI primitives
-features/swimming-spots/ Pure condition and sorting/filtering domain logic
-services/api/ City catalog and condition-provider contracts
-stores/ Persisted Zustand state
-types/ + theme/ Normalized model and shared visual tokens
-\`\`\`
+## The swimming experience
 
-The normalized \`SwimmingSpot\` model isolates external source shapes. \`CityCatalogProvider\` and \`ConditionsProvider\` keep a future Oslo or Stockholm provider as a data-layer addition rather than a screen rewrite.
+| | |
+| --- | --- |
+| **Discover** | Explore interactive maps and searchable beach listings. Request your location when you want to find nearby spots. |
+| **Compare** | Sort beaches by reported temperature, distance or calculated conditions; see water-quality and algae observations where available. |
+| **Know before you go** | View beach photos, available facilities, accessibility information, lifeguard-season details, notices and directions. |
+| **Make it yours** | Save favourite beaches locally, with system-aware light and dark appearance and clear loading, empty and error states. |
 
-## Tech stack
+## Working with real-world open data
 
-- Expo SDK 57, React Native, TypeScript, and Expo Router
-- \`react-native-maps\` on iOS/Android; React Leaflet + Leaflet on web
-- TanStack Query, Zustand, AsyncStorage, Expo Location, and Expo Linking
-- Jest and React Native Testing Library
+Municipal observations are not continuous, and Helsinki's monitoring is seasonal. SwimCity keeps the source and timestamp of individual signals, distinguishes missing measurements from request failures and calculates condition summaries using the available evidence.
 
-## Data sources and attribution
+The freshness model used for condition calculations and current map temperatures is:
 
-### City of Helsinki Service Map
+| Observation age | Freshness |
+| --- | --- |
+| Up to 24 hours | Fresh |
+| More than 24 hours through 72 hours | Aging |
+| More than 72 hours | Stale |
+| No observation | Missing |
 
-SwimCity queries the public City of Helsinki Service Map v2 beach service (\`service=731&include=observations\`) for its catalogue, coordinates, descriptions, amenities, accessibility text, lifeguard-season information, water temperature, algae observations, and official notices.
+Expired signals do not qualify as current in these calculations. Some list and detail fields can still display older source readings, so their values should not be assumed to be current. A recent timestamp is not a safety guarantee.
 
-Service Map data is available under [CC BY 4.0](https://www.hel.fi/palvelukarttaws/restpages/index_en.html). **City of Helsinki Service Map** is named in the app and must remain credited as the administrator of data extracted from the API. The City does not guarantee the API's accuracy or availability.
+The calculated categories are **Good**, **Caution**, **Avoid** and **Unknown**. Adverse current signals take precedence; insufficient evidence does not justify a favourable classification. An algae-based quality estimate is explicitly distinguished from reported water quality and is not a laboratory measurement.
 
-The catalogue applies an additional multilingual beach-identity check (\`uimaranta\`, \`badstrand\`, or \`beach\`) so unrelated entries returned by the service, such as Cafe Kobben, do not appear as swimming spots.
+During June–August the map uses condition-based marker colours; outside that period it uses a water-temperature scale. The development fixture mode is explicit and never silently replaces live results.
 
-### Web map tiles
+[Read the condition and freshness policy, including known limitations](docs/conditions-and-freshness.md) · [Data sources and attribution](docs/data-sources.md)
 
-The web map uses [Leaflet](https://leafletjs.com/) with standard [OpenStreetMap](https://www.openstreetmap.org/copyright) tiles and visible in-map attribution. Standard OSM tiles are appropriate for this portfolio MVP, but have no SLA; a production launch should select a provider sized for its traffic and follow the [OpenStreetMap tile usage policy](https://operations.osmfoundation.org/policies/tiles/).
+## Design and engineering
 
-### UiRaS
+SwimCity shares its navigation, components and domain logic across mobile and web, while using a renderer appropriate to each platform. The interface uses deep navy, aquatic teal, semantic status colours and textual labels rather than relying on colour alone.
 
-[UiRaS](https://uiras.fvh.io/) is **not used by the current app**. It remains a potential future temperature fallback, but SwimCity does not use it in production because an explicit data licence suitable for this reuse could not be established during the project audit.
+```mermaid
+flowchart TD
+    API["Helsinki Service Map API"] --> Provider["Catalogue provider & normalisation"]
+    Provider --> Query["TanStack Query"]
+    Query --> Model["Shared SwimmingSpot model"]
+    Model --> Domain["Conditions · freshness · search · sorting"]
+    Domain --> UI["Shared Expo Router screens"]
+    UI --> Native["Native map · React Native Maps"]
+    UI --> Web["Web map · React Leaflet"]
+    Local["Zustand + AsyncStorage"] --> UI
+```
 
-## Conditions and freshness
+| Engineering decision | Approach |
+| --- | --- |
+| External data | Normalise municipal records into a shared `SwimmingSpot` model, keeping observation provenance and timestamps. |
+| Cross-platform maps | Native and web implementations share the same map interface and marker-presentation rules. |
+| Deterministic domain logic | Isolate condition precedence, freshness, distance calculations and selectors from rendering. |
+| Server and local state | TanStack Query manages beach requests; Zustand and AsyncStorage persist favourites and seasonal notice preferences. |
+| Extensibility | Catalogue and conditions-provider contracts provide a starting point for future city integrations. Helsinki is the only implemented city. |
+| Accessibility | Textual marker descriptions, accessible control labels and contrast-aware marker text. |
 
-SwimCity calculates a summary from available City data; it is not an official safety classification.
+The source is organised into [Expo Router screens](app), [shared components](components), [domain logic](features/swimming-spots), [API services](services/api), [state stores](stores), [types](types) and [theme tokens](theme).
 
-- **Avoid:** a current explicit avoidance notice, poor quality, or abundant/very abundant algae.
-- **Caution:** a current official caution notice, satisfactory quality, or a small algae amount.
-- **Good:** favourable quality evidence and no algae, with no current warning.
-- **Unknown:** missing core signals or signals more than 72 hours old.
+## Current scope
 
-Favourable signals remain eligible for a good status through **72 hours**. They are labelled fresh through 24 hours and aging from 24–72 hours; SwimCity does not turn an otherwise favourable beach yellow solely because its information is aging. Signals older than 72 hours, missing, or expired are not treated as current.
+SwimCity targets iOS, Android and web. The web deployment is linked above; native development uses Expo. Standalone Android distribution requires additional Google Maps configuration. Helsinki is the current supported city; further cities and Finnish/Swedish interface localisation are potential future work.
 
-When the City has not supplied a usable water-quality category but a current algae observation reports none or a small amount, SwimCity derives a quality estimate and labels it **“Good (based on algae)”**. This is not presented as an official laboratory water-quality result. A small algae amount still produces caution.
+## Getting started
 
-## Seasonality and limitations
+Use Node.js 22.13 or newer on the Node 22 LTS line (or another version supported by the locked React Native/Metro dependencies), with npm. The app uses Expo SDK 57 and React Native 0.86.
 
-City monitoring and lifeguard service are seasonal. SwimCity shows “No recent observations” or “Not currently in season” rather than treating missing seasonal information as an API failure. Lifeguard dates and hours are extracted only from recognizable City notices; otherwise the app asks people to check City information.
-
-The native map works in Expo Go without extra setup. A standalone Android build needs its own Google Maps SDK/API-key configuration before an app-store release; that configuration is intentionally not committed to this repository.
-
-Fixtures are available only for tests and explicit offline development with \`EXPO_PUBLIC_SWIMCITY_DATA_MODE=fixtures\`. They are never silently merged with live results.
-
-## Run locally
-
-Prerequisites:
-
-- Node.js 22.13 or newer
-- npm (bundled with current Node.js releases)
-
-\`\`\`bash
-npm install
+```sh
+npm ci
 npm start
-\`\`\`
+```
 
-Run a specific platform:
+Use a compatible Expo Go client, or start a specific platform:
 
-\`\`\`bash
+```sh
 npm run ios
 npm run android
 npm run web
-\`\`\`
+```
 
-Use Expo Go for device testing. For a standalone Android build, configure a restricted Google Maps key outside the repository first.
+For standalone Android builds, configure a restricted Google Maps SDK key outside the repository. See [Expo SDK 57 documentation](https://docs.expo.dev/versions/v57.0.0/).
+
+For explicit offline development with sample observations (not current measurements):
+
+```sh
+EXPO_PUBLIC_SWIMCITY_DATA_MODE=fixtures npm start
+```
 
 ## Testing
 
-\`\`\`bash
+```sh
 npm run typecheck
 npm test
-\`\`\`
+```
 
-Tests cover condition precedence and freshness, sorting/filtering, Service Map normalization, fixture separation, accessible status copy, favorites, and safe detail navigation.
+The Jest suite covers condition precedence, freshness, map presentation, selectors, Service Map normalisation, image fallbacks, navigation, status labels, favourite controls and seasonal notice behaviour. See [tests](__tests__).
 
-## Future improvements
+## Documentation and credits
 
-- Add a short demo GIF and additional Android/web captures.
-- Add a dedicated attribution/settings surface and localized Finnish/Swedish copy.
-- Revisit UiRaS only after its reuse licence is confirmed.
-- Add city providers for Oslo and Stockholm without introducing city selection yet.
+- [Data sources and attribution](docs/data-sources.md) — Helsinki Service Map, mapping providers and potential integrations.
+- [Conditions and freshness](docs/conditions-and-freshness.md) — decision rules, seasonal behaviour, fixture separation and known limitations.
+- [Showcase provenance and original captures](docs/showcase/README.md) — edited portfolio images, sample-data disclosures and photographic credits.
+
+Municipal data administrator: [City of Helsinki Service Map](https://www.hel.fi/palvelukarttaws/restpages/index_en.html) ([CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)). Web map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright). Native map attribution is retained in the captures.
+
+Application source code is licensed under the [MIT licence](LICENSE). Third-party data, photography, maps and other assets retain their respective terms; see the linked attribution documents.
